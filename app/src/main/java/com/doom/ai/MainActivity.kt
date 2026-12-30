@@ -1,3 +1,4 @@
+Kotlin
 
 package com.doom.ai
 
@@ -9,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -16,80 +18,89 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.Locale
 
-class MainActivity : ComponentActivity() {
+class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
 
     private var tts: TextToSpeech? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        tts = TextToSpeech(this) { status ->
-            if (status == TextToSpeech.SUCCESS) {
-                tts?.language = Locale.US
-            }
-        }
+        tts = TextToSpeech(this, this)
 
         setContent {
-            MaterialTheme {
-                var redMode by androidx.compose.runtime
-                    .remember { androidx.compose.runtime.mutableStateOf(true) }
-
-                val backgroundColor =
-                    if (redMode) Color(0xFF180000)
-                    else Color(0xFF101820)
-
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(backgroundColor)
-                        .padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-
-                    Text(
-                        "DOOM AI",
-                        color = Color.Red,
-                        fontSize = 38.sp
-                    )
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    Text(
-                        "THE SYSTEM IS ONLINE",
-                        color = Color.White
-                    )
-
-                    Spacer(modifier = Modifier.height(35.dp))
-
-                    Button(
-                        onClick = {
-                            tts?.speak(
-                                "Greetings. I am Doctor Doom. The system is online.",
-                                TextToSpeech.QUEUE_FLUSH,
-                                null,
-                                "doom"
-                            )
-                        },
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Text("ACTIVATE DOOM")
-                    }
-
-                    Spacer(modifier = Modifier.height(20.dp))
-
-                    OutlinedButton(
-                        onClick = { redMode = !redMode }
-                    ) {
-                        Text("CHANGE SYSTEM MODE")
-                    }
-                }
+            DoomScreen { message ->
+                speak(message)
             }
         }
     }
 
+    override fun onInit(status: Int) {
+        if (status == TextToSpeech.SUCCESS) {
+            tts?.language = Locale.getDefault()
+        }
+    }
+
+    private fun speak(message: String) {
+        tts?.speak(message, TextToSpeech.QUEUE_FLUSH, null, "doom")
+    }
+
     override fun onDestroy() {
+        tts?.stop()
         tts?.shutdown()
         super.onDestroy()
+    }
+}
+
+@Composable
+fun DoomScreen(onSpeak: (String) -> Unit) {
+    var message by remember { mutableStateOf("") }
+
+    MaterialTheme {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color(0xFF101010))
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text(
+                "DOOM AI",
+                color = Color(0xFFB71C1C),
+                fontSize = 36.sp
+            )
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            Text(
+                "I AM DOOM.",
+                color = Color.White,
+                fontSize = 22.sp
+            )
+
+            Spacer(modifier = Modifier.height(30.dp))
+
+            OutlinedTextField(
+                value = message,
+                onValueChange = { message = it },
+                label = { Text("Talk to Doom") },
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Button(
+                onClick = {
+                    if (message.isNotBlank()) {
+                        onSpeak(message)
+                    }
+                },
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(0xFFB71C1C)
+                )
+            ) {
+                Text("SPEAK")
+            }
+        }
     }
 }
